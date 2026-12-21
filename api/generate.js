@@ -26,7 +26,7 @@ export default async function handler(req, res) {
 
   const { prompt } = req.body || {};
 
-  if (!prompt || typeof prompt !== 'string' || prompt.length > 8000) {
+  if (typeof prompt !== 'string' || prompt.length > 8000 || !prompt.trim()) {
     return res.status(400).json({ error: 'Invalid prompt.' });
   }
 
@@ -54,12 +54,11 @@ export default async function handler(req, res) {
 
     const data = await response.json();
 
-    if (data.error) {
-      console.error('Groq error:', data.error.message);
+    const text = data?.choices?.[0]?.message?.content;
+    if (response.ok === false || data?.error || typeof text !== 'string' || !text.trim()) {
       return res.status(502).json({ error: 'Generation failed. Try again.' });
     }
 
-    const text = data?.choices?.[0]?.message?.content || '';
     return res.status(200).json({ result: text });
 
   } catch (err) {

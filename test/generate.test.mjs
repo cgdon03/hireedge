@@ -42,3 +42,29 @@ test('page offers no checkout or client-side unlock', async () => {
   assert.doesNotMatch(page, /buy\.stripe\.com|REACT_APP_STRIPE|success=1|he_pro|getItem\("pro"\)/);
 });
 
+
+test('rejects whitespace before spending a model call', async () => {
+  let calls = 0;
+  global.fetch = async () => { calls += 1; throw new Error('unexpected'); };
+  const body = { prompt: '   ', messages: [{ role: 'user', content: '   ' }] };
+  assert.equal((await call({ body })).code, 400);
+  assert.equal(calls, 0);
+});
+
+test('invalid model text never reaches the client as successful output', async () => {
+  const body = { prompt: 'hello', messages: [{ role: 'user', content: 'hello' }] };
+  for (const content of ['', '   ', { message: 'wrong type' }, null]) {
+    global.fetch = async () => ({ ok: true, json: async () => ({ choices: [{ message: { content } }] }) });
+    const out = await call({ body, headers: { 'x-real-ip': '192.0.2.7' } });
+    assert.equal(out.code, 502);
+    assert.equal(out.body.result, undefined);
+  }
+});
+
+test('provider refusal overrides a misleading result and does not echo details', async () => {
+  const body = { prompt: 'hello', messages: [{ role: 'user', content: 'hello' }] };
+  global.fetch = async () => ({ ok: false, json: async () => ({ choices: [{ message: { content: 'private detail' } }] }) });
+  const out = await call({ body, headers: { 'x-real-ip': '192.0.2.8' } });
+  assert.equal(out.code, 502);
+  assert.deepEqual(out.body, { error: 'Generation failed. Try again.' });
+});
