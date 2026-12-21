@@ -1,10 +1,24 @@
+// Per-address limit so one caller cannot drain the model quota.
+// shortcut: memory of one server instance only; use a shared store or the host firewall before real traffic.
+const hits = new Map();
+function limited(req) {
+  const ip = req.headers['x-real-ip'] || String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
+  const now = Date.now();
+  const recent = (hits.get(ip) || []).filter(t => now - t < 86400000);
+  if (recent.length >= 100 || recent.filter(t => now - t < 60000).length >= 10) return true;
+  recent.push(now);
+  if (hits.size > 5000) hits.clear();
+  hits.set(ip, recent);
+  return false;
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
   // Same-origin only: no CORS headers, and browsers on other sites are refused.
-  // shortcut: scripts can forge Origin; add rate limiting or accounts before real traffic.
+  // shortcut: scripts can forge Origin; add accounts before real traffic.
   const origin = req.headers.origin;
   if (origin && origin.replace(/^https?:\/\//, '') !== req.headers.host) {
     return res.status(403).json({ error: 'Forbidden.' });
@@ -16,6 +30,7 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'Invalid prompt.' });
   }
 
+  if (limited(req)) return res.status(429).json({ error: 'Too many requests. Try again later.' });
   const GROQ_API_KEY = process.env.GROQ_API_KEY;
 
   if (!GROQ_API_KEY) {

@@ -284,7 +284,6 @@
   <div class="logo">Hire<span>Edge</span> AI</div>
   <div class="nav-right">
     <div class="nav-badge">✦ AI-Powered</div>
-    <button class="nav-pro-btn" onclick="showPaywall()">Go Pro ✦</button>
   </div>
 </nav>
 
@@ -387,33 +386,20 @@
   <div class="modal-overlay">
     <div class="modal">
       <div class="modal-emoji">🚀</div>
-      <h2>You're on a roll.</h2>
-      <p>You've used all 3 free generations. Unlock unlimited access and never stress about job applications again.</p>
-      <span class="price-tag">$9.99</span>
-      <span class="price-period">per month · cancel anytime</span>
-      <ul class="perks">
-        <li>Unlimited cover letters, tailored to every job</li>
-        <li>Full ATS score analysis for every application</li>
-        <li>AI resume bullet rewriter</li>
-        <li>LinkedIn summary generator (coming soon)</li>
-        <li>Priority email support</li>
-      </ul>
-      <button class="btn-upgrade" onclick="goToCheckout()">Unlock Unlimited Access →</button>
-      <button class="modal-dismiss" onclick="closePaywall()">Maybe later</button>
-      <div class="guarantee">🔒 Secure payment via Stripe · 7-day money-back guarantee</div>
+      <h2>Free limit reached</h2>
+      <p>You've used all 3 free generations. Paid plans are not available yet, so nothing can be purchased.</p>
+      <button class="modal-dismiss" onclick="closePaywall()">Close</button>
     </div>
   </div>
 </div>
 
 <script>
   // ─── CONFIG ─────────────────────────────────────────────
-  // After you set up Stripe, paste your Payment Link here:
-  const STRIPE_LINK = 'https://buy.stripe.com/3cI6oH70LeBR04d5yNcfK00';
   const FREE_LIMIT = 3;
 
   // ─── STATE ───────────────────────────────────────────────
   let usesLeft = parseInt(localStorage.getItem('he_uses') ?? FREE_LIMIT);
-  let isPro = localStorage.getItem('he_pro') === 'true';
+  const isPro = false; // Paid features stay off until a server verifies payment.
   updateUsageBar();
 
   function updateUsageBar() {
@@ -442,7 +428,6 @@
 
   function showPaywall() { document.getElementById('paywallModal').style.display = 'flex'; }
   function closePaywall() { document.getElementById('paywallModal').style.display = 'none'; }
-  function goToCheckout() { window.open(STRIPE_LINK, '_blank'); }
 
   function switchTab(name) {
     ['cover','score','rewrite'].forEach(t => {
