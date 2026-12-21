@@ -470,20 +470,24 @@
     document.getElementById(btnId).disabled = true;
   }
 
+  // Model and server text is untrusted: escape before it reaches innerHTML.
+  const esc = v => String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
   function setError(resultId, btnId, msg) {
     document.getElementById(resultId).innerHTML =
-      `<div class="error-box">⚠️ ${msg}</div>`;
+      `<div class="error-box">⚠️ ${esc(msg)}</div>`;
     document.getElementById(btnId).disabled = false;
   }
 
   function showResult(resultId, btnId, label, text) {
-    const safe = text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
     document.getElementById(resultId).innerHTML = `
       <div class="result-box">
         <div class="result-label">${label}</div>
-        <div class="result-text">${safe}</div>
-        <button class="copy-btn" onclick="copyText(this, ${JSON.stringify(text)})">📋 Copy to clipboard</button>
+        <div class="result-text">${esc(text)}</div>
+        <button class="copy-btn">📋 Copy to clipboard</button>
       </div>`;
+    const copy = document.querySelector(`#${resultId} .copy-btn`);
+    copy.onclick = () => copyText(copy, text);
     document.getElementById(btnId).disabled = false;
   }
 
@@ -539,6 +543,8 @@ Return ONLY a valid JSON object, no markdown, no explanation:
       let data;
       try { data = JSON.parse(raw.replace(/```json|```/g,'').trim()); }
       catch { throw new Error('Score parsing failed — please try again.'); }
+      const num = v => Math.max(0, Math.min(100, Math.round(Number(v)) || 0));
+      for (const k of ['overall','keyword_match','formatting','experience_relevance']) data[k] = num(data[k]);
 
       const sc = s => s >= 75 ? 'high' : s >= 50 ? 'mid' : 'low';
       document.getElementById('scoreResult').innerHTML = `
@@ -553,12 +559,12 @@ Return ONLY a valid JSON object, no markdown, no explanation:
           <div style="margin-top:20px">
             <div class="result-label">🔑 Missing Keywords to Add</div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
-              ${data.top_missing_keywords.map(k=>`<span style="background:rgba(255,101,132,0.12);border:1px solid rgba(255,101,132,0.3);color:var(--accent2);padding:5px 12px;border-radius:100px;font-size:0.82rem">${k}</span>`).join('')}
+              ${data.top_missing_keywords.map(k=>`<span style="background:rgba(255,101,132,0.12);border:1px solid rgba(255,101,132,0.3);color:var(--accent2);padding:5px 12px;border-radius:100px;font-size:0.82rem">${esc(k)}</span>`).join('')}
             </div>
           </div>
           <div style="margin-top:20px">
             <div class="result-label">⚡ Quick Wins</div>
-            ${data.quick_wins.map(t=>`<div style="padding:10px 0;border-bottom:1px solid var(--border);font-size:0.88rem;color:var(--muted)">→ ${t}</div>`).join('')}
+            ${data.quick_wins.map(t=>`<div style="padding:10px 0;border-bottom:1px solid var(--border);font-size:0.88rem;color:var(--muted)">→ ${esc(t)}</div>`).join('')}
           </div>
         </div>`;
       document.getElementById('scoreBtn').disabled = false;

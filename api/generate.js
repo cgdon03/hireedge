@@ -3,11 +3,14 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  // Same-origin only: no CORS headers, and browsers on other sites are refused.
+  // shortcut: scripts can forge Origin; add rate limiting or accounts before real traffic.
+  const origin = req.headers.origin;
+  if (origin && origin.replace(/^https?:\/\//, '') !== req.headers.host) {
+    return res.status(403).json({ error: 'Forbidden.' });
+  }
 
-  const { prompt } = req.body;
+  const { prompt } = req.body || {};
 
   if (!prompt || typeof prompt !== 'string' || prompt.length > 8000) {
     return res.status(400).json({ error: 'Invalid prompt.' });
@@ -37,7 +40,8 @@ export default async function handler(req, res) {
     const data = await response.json();
 
     if (data.error) {
-      return res.status(500).json({ error: data.error.message });
+      console.error('Groq error:', data.error.message);
+      return res.status(502).json({ error: 'Generation failed. Try again.' });
     }
 
     const text = data?.choices?.[0]?.message?.content || '';
