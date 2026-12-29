@@ -68,3 +68,12 @@ test('provider refusal overrides a misleading result and does not echo details',
   assert.equal(out.code, 502);
   assert.deepEqual(out.body, { error: 'Generation failed. Try again.' });
 });
+
+test('asks for a model that exists and leaves room for its answer', async () => {
+  let sent;
+  global.fetch = async (_url, o) => { sent = JSON.parse(o.body); return { json: async () => ({ choices: [{ message: { content: 'ok' } }] }) }; };
+  const body = { prompt: 'hello', messages: [{ role: 'user', content: 'hello' }] };
+  assert.equal((await call({ body, headers: { host: 'app.test', 'x-real-ip': '192.0.2.8' } })).code, 200);
+  assert.equal(sent.model, 'openai/gpt-oss-120b');
+  assert.deepEqual([sent.reasoning_effort, sent.include_reasoning, sent.max_completion_tokens, sent.max_tokens], ['low', false, 3000, undefined]);
+});
