@@ -86,3 +86,8 @@ test('says that the free answers are used up when the provider has none left', a
   assert.equal(out.code, 429);
   assert.match(out.body.error, /used up for now/);
 });
+
+test('page shows no user numbers or reviews without proof', async () => {
+  const page = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(page, /trusted by|★|real results|worth every penny|satisfaction rate|more callbacks|[\d,]+\+ (?:users|job seekers)/i);
+});
