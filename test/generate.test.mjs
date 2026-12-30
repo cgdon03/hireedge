@@ -77,3 +77,12 @@ test('asks for a model that exists and leaves room for its answer', async () => 
   assert.equal(sent.model, 'openai/gpt-oss-120b');
   assert.deepEqual([sent.reasoning_effort, sent.include_reasoning, sent.max_completion_tokens, sent.max_tokens], ['low', false, 3000, undefined]);
 });
+
+test('says that the free answers are used up when the provider has none left', async () => {
+  process.env.GROQ_API_KEY = 'test';
+  global.fetch = async () => ({ ok: false, status: 429, json: async () => ({ error: { message: 'private detail' } }) });
+  const body = { prompt: 'hi', messages: [{ role: 'user', content: 'hi' }] };
+  const out = await call({ body, headers: { 'x-real-ip': '192.0.2.44' } });
+  assert.equal(out.code, 429);
+  assert.match(out.body.error, /used up for now/);
+});

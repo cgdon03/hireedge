@@ -5,7 +5,7 @@ function limited(req) {
   const ip = req.headers['x-real-ip'] || String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
   const now = Date.now();
   const recent = (hits.get(ip) || []).filter(t => now - t < 86400000);
-  if (recent.length >= 100 || recent.filter(t => now - t < 60000).length >= 10) return true;
+  if (recent.length >= 30 || recent.filter(t => now - t < 60000).length >= 10) return true;
   recent.push(now);
   if (hits.size > 5000) hits.clear();
   hits.set(ip, recent);
@@ -57,6 +57,7 @@ export default async function handler(req, res) {
       })
     });
 
+    if (response.status === 429) return res.status(429).json({ error: 'All free answers are used up for now. Please come back later.' });
     const data = await response.json();
 
     const text = data?.choices?.[0]?.message?.content;
